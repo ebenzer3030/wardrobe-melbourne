@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Wardrobe Designer – Wardrobe Melbourne</title>
+<meta name="description" content="Design your built-in wardrobe in 3D. Set your sizes, doors, finish and inside layout, see an indicative price and book a free measure.">
+<meta name="theme-color" content="#111213">
+<link rel="icon" href="logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111213;--bg2:#17191B;--card:#1D2023;--card2:#24282C;--line:#2A2E32;--text:#EEECE8;--muted:#A6A9AE;--accent:#C9A27A;--wall:#e8e3db}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:15px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .2s,border-color .2s,transform .15s}
+.btn:active{transform:scale(.98)}
+.btn-accent{background:var(--accent);color:#16130F}.btn-accent:hover{background:#D8B48F}
+.btn-line{border-color:#3A3F45;background:transparent;color:var(--text)}.btn-line:hover{border-color:#6B7178}
+/* header */
+header{height:64px;display:flex;align-items:center;gap:16px;padding:0 clamp(14px,2.4vw,28px);border-bottom:1px solid var(--line);background:rgba(17,18,19,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 16px Manrope,sans-serif}
+.brand img{width:34px;height:34px;border-radius:50%}
+.tabs{display:flex;gap:4px;margin:0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:transparent;color:var(--muted);border-radius:999px;min-height:38px;padding:0 16px;cursor:pointer;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.tabs button b{font:600 12px Manrope;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1px solid #454a50}
+.tabs button[aria-current=step]{background:var(--card2);color:var(--text)}
+.tabs button[aria-current=step] b,.tabs button.done b{background:var(--accent);border-color:var(--accent);color:#16130F}
+header .back{font-size:14px;color:var(--muted);text-decoration:none;white-space:nowrap}header .back:hover{color:var(--text)}
+@media(max-width:1100px){.tabs button span{display:none}.tabs button{padding:0 10px}}
+@media(max-width:560px){header .back{display:none}.tabs{margin-right:0}.brand span{display:none}}
+/* app */
+.app{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:calc(100dvh - 64px);min-height:560px}
+.stage{position:relative;background:var(--wall);overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.stage canvas:active{cursor:grabbing}
+.hud{position:absolute;left:14px;right:14px;top:14px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}.hud .sp{flex:1}
+.pill{background:rgba(17,18,19,.82);color:#EEECE8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--accent);color:#16130F;border-color:var(--accent)}
+.dim{position:absolute;transform:translate(-50%,-50%);background:#111213;color:#fff;font:600 12px Manrope;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:#5d5850}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#5d5850;text-align:center;padding:24px}
+.panel{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--bg2);min-height:0}
+.body{flex:1;overflow-y:auto;padding:28px 28px 8px}
+.step{display:none}.step.on{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.step.on{animation:none}}
+.eyebrow{font:600 13px Manrope;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.step h1{font-size:clamp(26px,2.4vw,32px);margin:10px 0 8px}
+.step>p{color:var(--muted);margin:0 0 22px}
+.grp{margin-bottom:26px}
+.lab{display:flex;justify-content:space-between;gap:8px;font:700 15px Manrope;margin-bottom:12px}
+.lab small{font:400 13px 'DM Sans';color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);padding:4px;border-radius:14px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.seg .opt span{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;font-size:15px;font-weight:500;text-align:center;padding:0 8px;color:var(--muted)}
+.seg input:checked+span{background:var(--card2);color:var(--text)}
+.opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.size{display:grid;grid-template-columns:64px minmax(0,1fr) 100px;gap:12px;align-items:center;margin-bottom:12px}
+.size label{font-size:14px;color:var(--muted)}
+.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+.num input{width:100%;border:0;background:transparent;font-size:16px;min-height:42px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.num input::-webkit-inner-spin-button{-webkit-appearance:none}
+.num i{font-style:normal;font-size:13px;color:var(--muted);margin-left:4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:#33383D}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#33383D}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid var(--bg2);margin-top:-9px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--bg2)}
+.tip{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px;color:var(--muted)}
+.tip svg{flex:none;width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cards .opt span{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 10px;border:1px solid var(--line);border-radius:14px;font-size:13px;font-weight:500;background:var(--card);transition:border-color .15s}
+.cards svg{width:38px;height:62px}
+.cards input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fins{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.fins .opt span{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;font-weight:500;min-height:52px}
+.fins .opt i{width:34px;height:34px;border-radius:8px;flex:none;border:1px solid rgba(255,255,255,.12)}
+.fins input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.bays{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.bays .opt{flex:1 0 58px}
+.bays .opt span{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--muted);background:var(--card)}
+.bays svg{width:30px;height:42px;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round}
+.bays input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.presets .opt span{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;font-weight:500;background:var(--card)}
+.presets svg{width:22px;height:30px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;flex:none}
+.presets input:checked+span{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.linkbtn{background:none;border:0;padding:10px 0 0;color:var(--accent);font-weight:500;font-size:14px;cursor:pointer;min-height:40px}
+.rev{list-style:none;margin:0 0 22px;padding:0;border-top:1px solid var(--line)}
+.rev li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rev li span:first-child{color:var(--muted)}
+.rev li span:last-child{text-align:right}
+.rev li.tot{font:700 17px Manrope;border-bottom:0}.rev li.tot span:first-child{color:var(--text)}
+.num-r{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stack{display:grid;gap:10px}
+.stack .btn{width:100%}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+.foot{border-top:1px solid var(--line);padding:16px 28px calc(16px + env(safe-area-inset-bottom));background:var(--bg2)}
+.foot .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.price small{display:block;font-size:12px;color:var(--muted)}
+.price b{font:700 22px Manrope;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.foot .nav{display:flex;gap:8px}
+.foot .btn{min-height:46px;padding:0 18px}
+.tools{display:flex;gap:14px;margin-top:8px;font-size:13px}
+.tools button{background:none;border:0;padding:4px 0;color:var(--muted);cursor:pointer;min-height:32px}.tools button:hover{color:var(--text)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:#111;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:960px){
+ .app{display:block;height:auto;min-height:0}
+ .stage{position:sticky;top:64px;height:44vh;min-height:260px;z-index:5;border-bottom:1px solid var(--line)}
+ .panel{border-left:0}
+ .body{overflow:visible;padding:24px 18px 8px}
+ .foot{position:sticky;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:6}
+ .hint{display:none}
+}
+@media(max-width:420px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.size{grid-template-columns:54px minmax(0,1fr) 92px;gap:8px}.foot .btn{padding:0 14px}.price b{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="logo.webp" alt=""><span>Wardrobe Melbourne</span></a>
+  <nav class="tabs" id="tabs" aria-label="Designer steps"></nav>
+  <a class="back" href="index.html">Back to site</a>
+</header>
+
+<main class="app">
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="3D preview of your wardrobe. Drag to rotate."></canvas>
+    <div id="dw" class="dim" hidden></div><div id="dh" class="dim" hidden></div>
+    <div class="load" id="load">Loading 3D preview…</div>
+    <div class="hud">
+      <button class="pill" type="button" id="openBtn" aria-pressed="false">Show inside</button>
+      <button class="pill" type="button" id="dimBtn" aria-pressed="true">Measurements</button>
+      <span class="sp"></span>
+      <button class="pill" type="button" id="viewBtn">Reset view</button>
+    </div>
+    <div class="hint">Drag to rotate · scroll or pinch to zoom</div>
+  </div>
+
+  <section class="panel" aria-label="Design options">
+    <div class="body" id="panel">
+      <div class="step" data-step="0">
+        <div class="eyebrow">Step 1 of 5</div><h1>Your space</h1>
+        <p>Enter the size of the opening, wall to wall and floor to ceiling.</p>
+        <div class="grp">
+          <div class="size"><label for="rw">Width</label><input type="range" id="rw" min="900" max="4800" step="10" aria-label="Width"><div class="num"><input type="number" id="nw" min="900" max="4800" step="10" inputmode="numeric" aria-label="Width in mm"><i>mm</i></div></div>
+          <div class="size"><label for="rh">Height</label><input type="range" id="rh" min="2100" max="2700" step="10" aria-label="Height"><div class="num"><input type="number" id="nh" min="2100" max="2700" step="10" inputmode="numeric" aria-label="Height in mm"><i>mm</i></div></div>
+          <div class="size"><label for="rd">Depth</label><input type="range" id="rd" min="450" max="650" step="10" aria-label="Depth"><div class="num"><input type="number" id="nd" min="450" max="650" step="10" inputmode="numeric" aria-label="Depth in mm"><i>mm</i></div></div>
+        </div>
+        <div class="tip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Not sure of the exact size? A rough measure is fine. We measure everything properly at the free visit.</span></div>
+      </div>
+
+      <div class="step" data-step="1">
+        <div class="eyebrow">Step 2 of 5</div><h1>Doors</h1>
+        <p>Sliding doors suit tight rooms. Hinged doors open the whole robe at once.</p>
+        <div class="grp"><div class="lab">Door type</div><div class="seg" id="types"></div></div>
+        <div class="grp"><div class="lab">Door style</div><div class="cards" id="styleOpts"></div></div>
+        <div class="grp" id="handleSet"><div class="lab">Handles</div><div class="seg" id="handleOpts"></div></div>
+      </div>
+
+      <div class="step" data-step="2">
+        <div class="eyebrow">Step 3 of 5</div><h1>Finish</h1>
+        <p>Choose the colour for the doors and outside panels.</p>
+        <div class="grp"><div class="lab">Doors and frame <small id="finName"></small></div><div class="fins" id="finOpts"></div></div>
+        <div class="grp"><div class="lab">Inside colour</div><div class="seg" id="innerOpts"></div></div>
+      </div>
+
+      <div class="step" data-step="3">
+        <div class="eyebrow">Step 4 of 5</div><h1>Inside layout</h1>
+        <p>Your robe is split into sections. Pick a section, then choose its layout.</p>
+        <div class="grp">
+          <div class="lab">Sections <small id="bayCount"></small></div>
+          <div class="bays" id="bayOpts" role="radiogroup" aria-label="Choose a section"></div>
+          <div class="presets" id="presetOpts"></div>
+          <button class="linkbtn" type="button" id="allBtn">Use this layout in every section</button>
+        </div>
+      </div>
+
+      <div class="step" data-step="4">
+        <div class="eyebrow">Step 5 of 5</div><h1>Your design</h1>
+        <p>Check your choices. Book a free measure and we'll bring this design to the visit.</p>
+        <ul class="rev" id="review"></ul>
+        <div class="stack">
+          <button class="btn btn-accent" type="button" id="bookBtn">Book a free measure with this design</button>
+          <button class="btn btn-line" type="button" id="shareBtn">Copy link to this design</button>
+        </div>
+        <p class="note">Indicative price only, including standard installation. Your fixed quote follows the measure.</p>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="row">
+        <div class="price" aria-live="polite"><small>Indicative price</small><b id="price"></b></div>
+        <div class="nav"><button class="btn btn-line" type="button" id="prevBtn">Back</button><button class="btn btn-accent" type="button" id="nextBtn">Next</button></div>
+      </div>
+      <div class="tools"><button type="button" id="undoBtn">Undo</button><button type="button" id="resetBtn">Start again</button></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ===== Pricing: replace with the business's real rates (AUD, incl. install) ===== */
+const RATES={perMetre:{sliding:780,hinged:720},tallPct:.12,deepPct:.06,door:{flat:0,shaker:120,mirror:180,fluted:240},finishPct:{white:0,oak:.10,walnut:.18,charcoal:.05,sage:.05},bay:{hang:0,double:60,shelves:120,drawers:420},handle:{bar:20,brass:35,none:0},matchInside:.08};
+
+const FIN={white:{name:'Polar white',c:'#f1efea',r:.55},oak:{name:'Natural oak',c:'#c9a37c',g:'#9c7650',r:.6},walnut:{name:'Smoked walnut',c:'#6e4c34',g:'#47301f',r:.55},charcoal:{name:'Charcoal matt',c:'#3b3c3e',r:.75},sage:{name:'Sage',c:'#a3ae9a',r:.7}};
+const STY={flat:'Flat panel',shaker:'Shaker',mirror:'Mirror',fluted:'Fluted'};
+const INT={hang:'Long hang',double:'Double hang',shelves:'Shelves',drawers:'Drawers + hang'};
+const HND={bar:'Black bar',brass:'Brushed brass',none:'Push to open'};
+const STEPS=['Size','Doors','Finish','Inside','Review'];
+const DEF=['hang','drawers','double','shelves'];
+const START={type:'sliding',w:2400,h:2400,d:600,style:'shaker',finish:'oak',inner:'white',handle:'bar',bays:['hang','drawers','double'],sel:0};
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fmt=n=>n.toLocaleString('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0});
+const rnd=seed=>{let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647};
+const copy=JSON.parse.bind(JSON);
+
+/* ===== state: shared link > saved > default ===== */
+function valid(v){return v&&FIN[v.finish]&&STY[v.style]&&HND[v.handle]&&(v.type==='sliding'||v.type==='hinged')&&Array.isArray(v.bays)&&v.bays.every(b=>INT[b])&&['white','match'].includes(v.inner)}
+function clean(v){const o=Object.assign(copy(JSON.stringify(START)),v);o.w=clamp(+o.w||2400,900,4800);o.h=clamp(+o.h||2400,2100,2700);o.d=clamp(+o.d||600,450,650);o.sel=0;return o}
+let S=copy(JSON.stringify(START)),step=0,open=false,showDims=true;
+try{const q=new URLSearchParams(location.search).get('d');if(q){const v=JSON.parse(atob(q));if(valid(v))S=clean(v)}else{const v=JSON.parse(localStorage.getItem('wm-design')||'null');if(valid(v))S=clean(v)}}catch(e){}
+const nBays=()=>clamp(Math.round(S.w/900),1,6);
+function fixBays(){const n=nBays();while(S.bays.length<n)S.bays.push(DEF[S.bays.length%4]);S.bays.length=n;S.sel=clamp(S.sel,0,n-1)}
+fixBays();
+const perBay=()=>((S.w/1000-.036)/nBays())>=.7?2:1;
+const doorCount=()=>S.type==='sliding'?clamp(Math.ceil(S.w/1200),2,4):nBays()*perBay();
+
+function breakdown(){
+  const m=S.w/1000,base=m*RATES.perMetre[S.type],nd=doorCount();
+  const size=base*((S.h>2400?RATES.tallPct:0)+(S.d>600?RATES.deepPct:0));
+  const doors=nd*RATES.door[S.style],handles=S.type==='hinged'?nd*RATES.handle[S.handle]:0;
+  const inside=S.bays.reduce((a,b)=>a+RATES.bay[b],0);
+  const sub=base+size+doors+handles+inside,finish=sub*(RATES.finishPct[S.finish]+(S.inner==='match'?RATES.matchInside:0));
+  const tot=sub+finish,r=n=>Math.round(n/50)*50;
+  return{rows:[[`Robe frame, ${(m).toFixed(2)} m wide`,base],['Extra height or depth',size],[`${nd} ${STY[S.style].toLowerCase()} doors`,doors],['Handles',handles],['Inside fittings',inside],[`${FIN[S.finish].name} finish`,finish]].filter(r=>r[1]>0),lo:r(tot*.92),hi:r(tot*1.1)};
+}
+function spec(){const p=breakdown();return[`3D design: ${S.type==='sliding'?'Sliding':'Hinged'} robe, ${doorCount()} doors`,`Size: ${S.w} W x ${S.h} H x ${S.d} D mm`,`Doors: ${STY[S.style]} in ${FIN[S.finish].name}`+(S.type==='hinged'?`, ${HND[S.handle].toLowerCase()} handles`:''),`Inside: ${S.inner==='match'?'matching':'white'}; `+S.bays.map((b,i)=>`${i+1} ${INT[b].toLowerCase()}`).join(', '),`Indicative price: ${fmt(p.lo)} – ${fmt(p.hi)}`].join('\n')}
+function shareURL(){const u=new URL(location.href);u.search='?d='+btoa(JSON.stringify({type:S.type,w:S.w,h:S.h,d:S.d,style:S.style,finish:S.finish,inner:S.inner,handle:S.handle,bays:S.bays}));u.hash='';return u.toString()}
+
+/* ===== icons ===== */
+const swatch=k=>{const f=FIN[k];return f.g?`background:repeating-linear-gradient(95deg,${f.c} 0 5px,${f.g} 5px 6px,${f.c} 6px 11px)`:`background:${f.c}`};
+function doorSvg(st,col){let inner='';
+  if(st==='shaker')inner='<rect x="7" y="7" width="30" height="58" fill="none" stroke="rgba(0,0,0,.3)"/>';
+  if(st==='mirror')inner='<rect x="4.5" y="4.5" width="35" height="63" fill="#d6e0e4"/><path d="M10 30 L26 10 M14 46 L34 20" stroke="#fff" stroke-width="3" opacity=".7"/>';
+  if(st==='fluted')inner=Array.from({length:8},(_,i)=>`<line x1="${5.2+i*4.8}" y1="2" x2="${5.2+i*4.8}" y2="70" stroke="rgba(0,0,0,.22)"/>`).join('');
+  return `<svg viewBox="0 0 44 72" aria-hidden="true"><rect x="1" y="1" width="42" height="70" rx="1.5" fill="${col}" stroke="rgba(0,0,0,.25)"/>${inner}<rect x="35" y="28" width="2.5" height="16" rx="1" fill="#1d1d1d"/></svg>`}
+const IP={hang:'M6 10h28M10 12v28M16 12v31M22 12v29M28 12v26',double:'M6 10h28M10 12v12M16 12v14M22 12v12M28 12v13M2 29h36M6 32h28M10 34v12M16 34v14M22 34v13M28 34v12',shelves:'M2 14h36M2 26h36M2 38h36M8 22h10M22 34h10',drawers:'M6 10h28M10 12v14M16 12v16M22 12v14M28 12v15M5 33h30M5 41h30M5 49h30'};
+const intSvg=k=>`<svg viewBox="0 0 40 56" aria-hidden="true"><rect x="2" y="2" width="36" height="52" rx="2"/><path d="${IP[k]}"/></svg>`;
+
+/* ===== panel ===== */
+const radio=(name,val,cur,html,aria)=>`<label class="opt"><input type="radio" id="${name}-${val}" name="${name}" value="${val}" ${String(cur)===String(val)?'checked':''}${aria?` aria-label="${aria}"`:''}><span>${html}</span></label>`;
+function render(){
+  const f=document.activeElement&&document.activeElement.id;
+  $('tabs').innerHTML=STEPS.map((s,i)=>`<button type="button" data-go="${i}" ${i===step?'aria-current="step"':''} class="${i<step?'done':''}"><b>${i+1}</b><span>${s}</span></button>`).join('');
+  document.querySelectorAll('.step').forEach(el=>el.classList.toggle('on',+el.dataset.step===step));
+  $('types').innerHTML=[['sliding','Sliding'],['hinged','Hinged']].map(([v,l])=>radio('type',v,S.type,l)).join('');
+  $('styleOpts').innerHTML=Object.keys(STY).map(k=>radio('style',k,S.style,doorSvg(k,FIN[S.finish].c)+STY[k])).join('');
+  $('handleOpts').innerHTML=Object.entries(HND).map(([v,l])=>radio('handle',v,S.handle,l)).join('');
+  $('handleSet').hidden=S.type!=='hinged';
+  $('finOpts').innerHTML=Object.keys(FIN).map(k=>radio('finish',k,S.finish,`<i style="${swatch(k)}"></i>${FIN[k].name}`)).join('');
+  $('innerOpts').innerHTML=[['white','White'],['match','Match doors']].map(([v,l])=>radio('inner',v,S.inner,l)).join('');
+  $('finName').textContent=FIN[S.finish].name;
+  $('bayOpts').innerHTML=S.bays.map((b,i)=>radio('bay',i,S.sel,intSvg(b)+(i+1),`Section ${i+1}, ${INT[b]}`)).join('');
+  $('presetOpts').innerHTML=Object.entries(INT).map(([k,l])=>radio('preset',k,S.bays[S.sel],intSvg(k)+l)).join('');
+  $('bayCount').textContent=`${S.bays.length} sections · editing ${S.sel+1}`;
+  for(const k of ['w','h','d']){if(document.activeElement!==$('n'+k))$('n'+k).value=S[k];$('r'+k).value=S[k]}
+  const p=breakdown();$('price').textContent=`${fmt(p.lo)} – ${fmt(p.hi)}`;
+  $('review').innerHTML=[['Size',`${S.w} × ${S.h} × ${S.d} mm`],['Doors',`${doorCount()} ${S.type}, ${STY[S.style].toLowerCase()}`],['Finish',FIN[S.finish].name+(S.inner==='match'?', matching inside':', white inside')],...(S.type==='hinged'?[['Handles',HND[S.handle]]]:[]),['Inside',S.bays.map(b=>INT[b]).join(' · ')]].map(r=>`<li><span>${r[0]}</span><span>${r[1]}</span></li>`).join('')
+    +p.rows.map(r=>`<li><span>${r[0]}</span><span class="num-r">${fmt(Math.round(r[1]))}</span></li>`).join('')+`<li class="tot"><span>Indicative total</span><span class="num-r">${fmt(p.lo)} – ${fmt(p.hi)}</span></li>`;
+  $('prevBtn').hidden=step===0;
+  $('nextBtn').textContent=step===4?'Book a measure':`Next: ${STEPS[step+1]}`;
+  $('openBtn').setAttribute('aria-pressed',open);$('openBtn').textContent=open?'Close doors':'Show inside';
+  $('dimBtn').setAttribute('aria-pressed',showDims);
+  if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
+  try{localStorage.setItem('wm-design',JSON.stringify(S))}catch(e){}
+}
+
+const hist=[];let lastPush=0;
+function commit(force){const t=Date.now();if(force||t-lastPush>700){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}lastPush=t}
+let rebuild=()=>{},refit=()=>{},redraw=()=>{};
+function update(dims){fixBays();render();rebuild();if(dims)refit();redraw()}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1900)}
+function go(n){step=clamp(n,0,4);if(step===3)open=true;if(step===1||step===2)open=false;render();redraw();$('panel').scrollTop=0;if(innerWidth<=960)window.scrollTo({top:0})}
+
+$('panel').addEventListener('change',e=>{const t=e.target;if(t.type!=='radio')return;commit(true);
+  if(t.name==='bay'){S.sel=+t.value;open=true}else if(t.name==='preset'){S.bays[S.sel]=t.value;open=true}
+  else{S[t.name]=t.value;if(t.name==='inner')open=true}
+  update(false)});
+for(const k of ['w','h','d']){
+  $('r'+k).addEventListener('input',e=>{commit();S[k]=+e.target.value;update(true)});
+  $('n'+k).addEventListener('change',e=>{const el=e.target;commit(true);S[k]=clamp(Math.round((+el.value||S[k])/10)*10,+el.min,+el.max);el.value=S[k];update(true)});
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
+$('prevBtn').onclick=()=>go(step-1);
+$('nextBtn').onclick=()=>step===4?book():go(step+1);
+$('allBtn').onclick=()=>{commit(true);const v=S.bays[S.sel];S.bays=S.bays.map(()=>v);open=true;update(false);toast('Layout copied to every section')};
+$('undoBtn').onclick=()=>{if(!hist.length){toast('Nothing to undo');return}S=JSON.parse(hist.pop());update(true)};
+$('resetBtn').onclick=()=>{commit(true);S=copy(JSON.stringify(START));update(true);toast('Started again. Undo to go back.')};
+$('openBtn').onclick=()=>{open=!open;render();redraw()};
+$('dimBtn').onclick=()=>{showDims=!showDims;render();redraw()};
+$('shareBtn').onclick=async()=>{try{await navigator.clipboard.writeText(shareURL());toast('Link copied')}catch(e){prompt('Copy this link',shareURL())}};
+function book(){const sz=S.w>=3000?'Large':S.w>=1800?'Medium':'Small';
+  try{localStorage.setItem('wm-handoff',JSON.stringify({job:'Built-in robe',size:sz,spec:spec(),link:shareURL(),at:Date.now()}))}catch(e){}
+  location.href='index.html?design=1#quote'}
+$('bookBtn').onclick=book;
+
+render();
+
+/* ===== 3D ===== */
+if(!window.THREE){$('load').textContent='The 3D preview could not load. Your design and price still update.'}
+else{
+const stage=$('stage'),cv=$('cv');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setClearColor(0xe8e3db);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.05,80);
+scene.add(new THREE.HemisphereLight(0xffffff,0xcfc6ba,.72));
+const dl=new THREE.DirectionalLight(0xfff4e6,.64);dl.position.set(2.4,4.6,5);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.bias=-.0004;dl.shadow.radius=4;dl.target.position.set(0,1,.3);scene.add(dl,dl.target);
+const fill=new THREE.DirectionalLight(0xffffff,.22);fill.position.set(-4,2,3);scene.add(fill);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,10),new THREE.MeshStandardMaterial({color:0xe8e3db,roughness:1}));wall.position.set(0,5,-.002);wall.receiveShadow=true;
+const fc=document.createElement('canvas');fc.width=512;fc.height=512;{const x=fc.getContext('2d'),r=rnd(3);x.fillStyle='#cdbba5';x.fillRect(0,0,512,512);for(let i=0;i<8;i++){x.fillStyle=`rgba(${120+r()*30},${90+r()*20},60,${.05+r()*.08})`;x.fillRect(0,i*64,512,64);x.fillStyle='rgba(80,60,40,.18)';x.fillRect(0,i*64,512,1.5)}for(let i=0;i<240;i++){x.strokeStyle=`rgba(90,65,40,${.04+r()*.07})`;x.beginPath();const y=r()*512;x.moveTo(0,y);x.bezierCurveTo(170,y+(r()-.5)*8,340,y+(r()-.5)*8,512,y+(r()-.5)*6);x.stroke()}}
+const ft=new THREE.CanvasTexture(fc);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(10,10);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({map:ft,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+const skirt=new THREE.Mesh(new THREE.BoxGeometry(40,.09,.012),new THREE.MeshStandardMaterial({color:0xf4f2ee,roughness:.6}));skirt.position.set(0,.045,.006);
+scene.add(wall,floor,skirt);
+
+const texCache={};
+function grain(k){if(texCache[k])return texCache[k];const f=FIN[k],c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');x.fillStyle=f.c;x.fillRect(0,0,256,512);const r=rnd(11);
+  for(let i=0;i<90;i++){x.strokeStyle=f.g;x.globalAlpha=.06+r()*.16;x.lineWidth=.6+r()*2.4;x.beginPath();let px=r()*256;x.moveTo(px,0);for(let y=32;y<=512;y+=32){px+=(r()-.5)*5;x.lineTo(px,y)}x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return texCache[k]=t}
+const finCache={};
+const fin=k=>finCache[k]||(finCache[k]=new THREE.MeshStandardMaterial({color:FIN[k].g?0xffffff:FIN[k].c,map:FIN[k].g?grain(k):null,roughness:FIN[k].r}));
+const mc=document.createElement('canvas');mc.width=128;mc.height=256;{const x=mc.getContext('2d'),g=x.createLinearGradient(0,0,128,256);g.addColorStop(0,'#f3f7f8');g.addColorStop(1,'#b5c3c9');x.fillStyle=g;x.fillRect(0,0,128,256);x.globalAlpha=.45;x.fillStyle='#fff';x.beginPath();x.moveTo(0,120);x.lineTo(128,40);x.lineTo(128,62);x.lineTo(0,142);x.fill();x.beginPath();x.moveTo(0,190);x.lineTo(128,110);x.lineTo(128,120);x.lineTo(0,200);x.fill()}
+const M={white:new THREE.MeshStandardMaterial({color:0xf1efea,roughness:.6}),dark:new THREE.MeshStandardMaterial({color:0x1f1e1c,roughness:.5}),
+  alu:new THREE.MeshStandardMaterial({color:0xb8bcc0,metalness:.35,roughness:.35}),brass:new THREE.MeshStandardMaterial({color:0xb8925a,metalness:.45,roughness:.35}),
+  mirror:new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(mc),roughness:.08,metalness:.1}),line:new THREE.LineBasicMaterial({color:0xc08a52})};
+const GC=['#2f3e46','#cdd3c8','#84a98c','#e8e1d3','#55555c','#b08968','#1f3550','#d9c6a5','#8c4a3b'];const gm={};
+const garmentM=c=>gm[c]||(gm[c]=new THREE.MeshStandardMaterial({color:c,roughness:.95}));
+
+const T=.018,K=.09,DT=.02;
+let G=new THREE.Group();scene.add(G);let doors=[],doorMats=[],hl=null,dimPts=null;
+function box(w,h,d,x,y,z,m,p=G){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+function frame(g,w,h,s,m){box(s,h,DT,-w/2+s/2,0,0,m,g);box(s,h,DT,w/2-s/2,0,0,m,g);box(w-2*s,s,DT,0,h/2-s/2,0,m,g);box(w-2*s,s,DT,0,-h/2+s/2,0,m,g)}
+function makeDoor(w,h,m,mm){const g=new THREE.Group(),st=S.style;
+  if(st==='flat')box(w,h,DT,0,0,0,m,g);
+  else if(st==='shaker'){const s=.075;box(w-2*s+.004,h-2*s+.004,DT*.5,0,0,-DT*.25,m,g);frame(g,w,h,s,m)}
+  else if(st==='mirror'){const s=.032;box(w-2*s+.004,h-2*s+.004,DT*.5,0,0,-DT*.1,mm,g);frame(g,w,h,s,m)}
+  else{box(w,h,DT*.5,0,0,-DT*.25,m,g);const r=.0165,n=Math.max(4,Math.floor(w/(2*r))),sp=w/n,geo=new THREE.CylinderGeometry(r,r,h,8);
+    for(let k=0;k<n;k++){const o=new THREE.Mesh(geo,m);o.position.set(-w/2+sp*(k+.5),0,0);o.scale.z=.55;o.castShadow=o.receiveShadow=true;g.add(o)}}
+  return g}
+function interior(i,cx,bw,y0,y1,Di,ext,inn){const kind=S.bays[i],r=rnd(i*977+31);
+  const shelf=y=>box(bw,T,Di-.01,cx,y,Di/2,inn);
+  const rail=y=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,bw-.01,12),M.alu);o.rotation.z=Math.PI/2;o.position.set(cx,y,Di/2);o.castShadow=true;G.add(o)};
+  const clothes=(ry,len)=>{if(len<.3)return;const n=Math.max(3,Math.floor((bw-.08)/.062)),gd=Math.min(.42,Di-.08);
+    for(let k=0;k<n;k++){const x=cx-bw/2+.06+k*((bw-.12)/(n-1)),l=len*(.68+r()*.32);box(.02+r()*.016,l,gd,x,ry-.035-l/2,Di/2,garmentM(GC[Math.floor(r()*GC.length)]))}};
+  const folded=y=>{const n=Math.max(1,Math.floor(bw/.33));for(let s=0;s<n;s++){if(r()<.25)continue;const m=garmentM(GC[Math.floor(r()*GC.length)]),q=2+Math.floor(r()*3),x=cx-bw/2+(s+.5)*(bw/n);
+    for(let j=0;j<q;j++)box(Math.min(.27,bw/n-.03)+r()*.02,.052,.28,x+(r()-.5)*.02,y+T/2+.027+j*.054,Di/2,m)}};
+  const top=y1-.33,railTop=top-.05;shelf(top);folded(top);
+  if(kind==='hang'){rail(railTop);clothes(railTop,Math.min(1.35,railTop-y0-.3))}
+  else if(kind==='double'){const mid=y0+(y1-y0)*.46;shelf(mid);rail(railTop);clothes(railTop,Math.min(.9,railTop-mid-.14));rail(mid-.05);clothes(mid-.05,Math.min(.85,mid-y0-.18))}
+  else if(kind==='shelves'){const n=Math.max(3,Math.round((top-y0)/.36)),gap=(top-y0)/n;folded(y0);for(let k=1;k<n;k++){shelf(y0+k*gap);folded(y0+k*gap)}}
+  else{const dh=.22;for(let k=0;k<3;k++){const y=y0+dh*(k+.5);box(bw-.008,dh-.008,T,cx,y,Di-T/2,ext);box(Math.min(.16,bw*.4),.012,.016,cx,y+dh*.28,Di+.008,M.dark)}
+    const t=y0+3*dh+.02;shelf(t);rail(railTop);clothes(railTop,Math.min(1,railTop-t-.12))}
+}
+
+rebuild=()=>{
+  G.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(G);G=new THREE.Group();scene.add(G);doorMats.forEach(m=>m.dispose());doors=[];doorMats=[];
+  const W=S.w/1000,H=S.h/1000,D=S.d/1000,nb=S.bays.length,ext=fin(S.finish),inn=S.inner==='match'?ext:M.white,sl=S.type==='sliding',Di=D-(sl?.09:.025);
+  const IW=W-2*T,p=IW/nb,y0=K+T,y1=H-T;
+  box(T,H,D,-W/2+T/2,H/2,D/2,ext);box(T,H,D,W/2-T/2,H/2,D/2,ext);box(W,T,D,0,H-T/2,D/2,ext);
+  box(IW,K,T,0,K/2,D-.07,M.dark);box(IW,T,Di,0,K+T/2,Di/2,inn);box(IW,H-K-T,.008,0,(K+H-T)/2,.004,inn);
+  for(let i=1;i<nb;i++)box(T,y1-y0,Di,-W/2+T+i*p,(y0+y1)/2,Di/2,inn);
+  for(let i=0;i<nb;i++)interior(i,-W/2+T+(i+.5)*p,p-T,y0,y1,Di,ext,inn);
+  hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(p-T-.01,y1-y0-.01,Di)),M.line);hl.position.set(-W/2+T+(S.sel+.5)*p,(y0+y1)/2,Di/2);G.add(hl);
+  const dm=()=>{const m=ext.clone();m.transparent=true;doorMats.push(m);return m},mm=()=>{const m=M.mirror.clone();m.transparent=true;doorMats.push(m);return m};
+  if(sl){
+    box(IW,.012,.075,0,y1-.006,D-.045,M.alu);box(IW,.008,.075,0,y0+.004,D-.045,M.alu);
+    const n=doorCount(),pt=IW/n,dw=pt+.03,dh=y1-y0-.03,yc=(y0+y1)/2,m=dm(),mr=mm();
+    for(let i=0;i<n;i++){const g=makeDoor(dw,dh,m,mr),front=i%2===0,z=front?D-.028:D-.068,x=-W/2+T+(i+.5)*pt;g.position.set(x,yc,z);
+      box(.012,.5,.004,(x<0?1:-1)*(dw/2-.035),clamp(1.05-yc,-dh/2+.3,dh/2-.3),DT/2+.002,M.dark,g);G.add(g);doors.push({g,s:1,z})}
+  }else{
+    const nd=doorCount(),dpb=perBay(),pitch=W/nd,dw=pitch-.003,dh=H-K-.004,yc=K+dh/2,m=dm(),mr=mm();
+    for(let j=0;j<nd;j++){const left=dpb===2?j%2===0:true,x0=-W/2+j*pitch,P=new THREE.Group();P.position.set(left?x0+.0015:x0+pitch-.0015,yc,D+DT/2+.002);
+      const g=makeDoor(dw,dh,m,mr);g.position.x=left?dw/2:-dw/2;P.add(g);
+      if(S.handle!=='none'){const hm=S.handle==='brass'?M.brass:M.dark,hx=left?dw-.045:-dw+.045,hy=clamp(1.05-yc,-dh/2+.3,dh/2-.3);
+        box(.012,.32,.012,hx,hy,DT/2+.02,hm,P);box(.01,.01,.02,hx,hy+.13,DT/2+.01,hm,P);box(.01,.01,.02,hx,hy-.13,DT/2+.01,hm,P)}
+      G.add(P);doors.push({g:P,s:0,left})}
+  }
+  dimPts=[new THREE.Vector3(0,H+.09,D),new THREE.Vector3(W/2+.13,H/2,D)];
+  $('dw').textContent=S.w+' mm';$('dh').textContent=S.h+' mm';
+  const s=W/2+1.4;Object.assign(dl.shadow.camera,{left:-s,right:s,top:H+1,bottom:-1.5});dl.shadow.camera.updateProjectionMatrix();
+  $('load').hidden=true;applyAnim();
+};
+
+let anim=0,dirty=1,th=-.42,ph=.12,dist=6,tdist=6;const tgt=new THREE.Vector3();
+function applyAnim(){const a=anim*anim*(3-2*anim),sl=S.type==='sliding';
+  for(const d of doors){if(d.s)d.g.position.z=d.z+a*.05;else d.g.rotation.y=(d.left?-1:1)*a*1.62}
+  for(const m of doorMats){m.opacity=sl?1-a*.86:1;m.depthWrite=!sl||a<.5}
+  if(hl)hl.visible=a>.6&&step===3}
+refit=()=>{const W=S.w/1000,H=S.h/1000,f=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));tdist=Math.max((H*.62+.32)/f,(W*.6+.4)/(f*cam.aspect))+S.d/1000*.6;tgt.set(0,H*.5,S.d/2000);dirty=1};
+redraw=()=>{dirty=1;applyAnim()};
+function placeCam(){cam.position.set(tgt.x+dist*Math.sin(th)*Math.cos(ph),tgt.y+dist*Math.sin(ph),tgt.z+dist*Math.cos(th)*Math.cos(ph));cam.lookAt(tgt)}
+const v=new THREE.Vector3();
+function labels(){const els=[$('dw'),$('dh')];els.forEach((el,i)=>{if(!showDims||!dimPts){el.hidden=true;return}v.copy(dimPts[i]).project(cam);el.hidden=v.z>1;el.style.left=((v.x+1)/2*stage.clientWidth)+'px';el.style.top=((1-v.y)/2*stage.clientHeight)+'px'})}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(){requestAnimationFrame(loop);let ch=dirty;const ta=open?1:0;
+  if(Math.abs(anim-ta)>.002){anim=reduce?ta:anim+(ta-anim)*.11;if(Math.abs(anim-ta)<.002)anim=ta;applyAnim();ch=1}
+  if(Math.abs(dist-tdist)>.002){dist=reduce?tdist:dist+(tdist-dist)*.14;ch=1}
+  if(ch){placeCam();R.render(scene,cam);labels();dirty=0}}
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();refit()});ro.observe(stage);
+
+const pts=new Map();let pinch=0;const pd=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2)pinch=pd()});
+cv.addEventListener('pointermove',e=>{const q=pts.get(e.pointerId);if(!q)return;
+  if(pts.size===1){th=clamp(th-(e.clientX-q.x)*.006,-1.15,1.15);ph=clamp(ph+(e.clientY-q.y)*.004,-.02,.7)}
+  q.x=e.clientX;q.y=e.clientY;if(pts.size===2){const d=pd();tdist=clamp(tdist*pinch/d,1.2,16);pinch=d}dirty=1});
+for(const t of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,e=>pts.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();tdist=clamp(tdist*(1+e.deltaY*.0012),1.2,16);dirty=1},{passive:false});
+$('viewBtn').onclick=()=>{th=-.42;ph=.12;refit()};
+rebuild();refit();dist=tdist;loop();
+}
+}
+</script>
+</body>
+</html>
